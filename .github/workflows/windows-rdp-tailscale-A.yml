@@ -177,11 +177,21 @@ jobs:
           } catch {
             $dst = "C:\Users\Bullettemporary\Downloads\FirefoxPortable"
           }
+          $parent = Split-Path $dst -Parent
           $zip = "$env:TEMP\FirefoxPortable.zip"
           if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
           if (Test-Path $zip) { Remove-Item -Force $zip }
+          New-Item -ItemType Directory -Path $parent -Force | Out-Null
+
           Invoke-WebRequest -Uri "https://www.dropbox.com/scl/fo/9n644cwuq4gpw6123dpph/AJvMFsxMkDWK_0FYWDjzJE8?rlkey=i6k3lpcz6t5k0pfaf7h6co8g2&dl=1" -OutFile $zip -UseBasicParsing
-          Expand-Archive -Path $zip -DestinationPath (Split-Path $dst -Parent) -Force
+
+          if (Get-Command 7z -ErrorAction SilentlyContinue) {
+            7z x "$zip" "-o$parent" -y | Out-Null
+          } elseif (Test-Path "C:\Program Files\7-Zip\7z.exe") {
+            & "C:\Program Files\7-Zip\7z.exe" x "$zip" "-o$parent" -y | Out-Null
+          } else {
+            tar -xf "$zip" -C "$parent"
+          }
           Write-Host "Firefox Portable extracted to $dst"
 
       # ===================== Keep alive loop =====================
